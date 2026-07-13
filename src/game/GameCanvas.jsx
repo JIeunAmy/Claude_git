@@ -1,5 +1,11 @@
 import { useEffect, useRef } from 'react'
-import { GAME_WIDTH, GAME_HEIGHT, BALLOON_TIERS } from './core/constants'
+import {
+  GAME_WIDTH,
+  GAME_HEIGHT,
+  BALLOON_TIERS,
+  INITIAL_LIVES,
+  INVULNERABLE_DURATION,
+} from './core/constants'
 import { startLoop } from './core/loop'
 import { attachInput, wasJustPressed, clearJustPressed } from './core/input'
 import { circleIntersectsRect } from './core/collision'
@@ -9,20 +15,33 @@ import { createBalloon, updateBalloon, splitBalloon } from './entities/balloon'
 import { drawHeart, drawArrow } from './render/shapes'
 import './GameCanvas.css'
 
-function GameCanvas() {
+function GameCanvas({ onGameOver }) {
   const canvasRef = useRef(null)
   const frameCountRef = useRef(0)
   const playerRef = useRef(null)
   const wiresRef = useRef([])
   const balloonsRef = useRef([])
+  const livesRef = useRef(INITIAL_LIVES)
+  const invulnerableRef = useRef(0)
+  const gameOverRef = useRef(false)
+  const onGameOverRef = useRef(onGameOver)
+
+  useEffect(() => {
+    onGameOverRef.current = onGameOver
+  }, [onGameOver])
 
   useEffect(() => {
     const ctx = canvasRef.current.getContext('2d')
     const detachInput = attachInput()
     playerRef.current = createPlayer()
     balloonsRef.current = [createBalloon(GAME_WIDTH / 2, 80, 0, 90)]
+    livesRef.current = INITIAL_LIVES
+    invulnerableRef.current = 0
+    gameOverRef.current = false
 
     function update(dt) {
+      if (gameOverRef.current) return
+
       const player = playerRef.current
       updatePlayer(player, dt)
 
@@ -65,6 +84,34 @@ function GameCanvas() {
 
       wiresRef.current = wires.filter((wire) => wire.active)
 
+      if (invulnerableRef.current > 0) {
+        invulnerableRef.current -= dt
+      } else {
+        const hitPlayer = balloons.some((balloon) =>
+          circleIntersectsRect(
+            balloon.x,
+            balloon.y,
+            BALLOON_TIERS[balloon.tier].radius,
+            player.x,
+            player.y,
+            player.width,
+            player.height,
+          ),
+        )
+
+        if (hitPlayer) {
+          livesRef.current -= 1
+
+          if (livesRef.current <= 0) {
+            gameOverRef.current = true
+            onGameOverRef.current?.()
+          } else {
+            playerRef.current = createPlayer()
+            invulnerableRef.current = INVULNERABLE_DURATION
+          }
+        }
+      }
+
       clearJustPressed()
       frameCountRef.current += 1
     }
@@ -79,8 +126,13 @@ function GameCanvas() {
       }
 
       const player = playerRef.current
-      ctx.fillStyle = '#4ade80'
-      ctx.fillRect(player.x, player.y, player.width, player.height)
+      const isFlickeringOut =
+        invulnerableRef.current > 0 &&
+        Math.floor(invulnerableRef.current / 100) % 2 === 0
+      if (!isFlickeringOut) {
+        ctx.fillStyle = '#4ade80'
+        ctx.fillRect(player.x, player.y, player.width, player.height)
+      }
 
       for (const wire of wiresRef.current) {
         drawArrow(ctx, wire.x, wire.y, wire.width, wire.length, '#8b5a2b')
@@ -89,6 +141,7 @@ function GameCanvas() {
       ctx.fillStyle = '#ffffff'
       ctx.font = '16px monospace'
       ctx.fillText(`frame: ${frameCountRef.current}`, 16, 24)
+      ctx.fillText(`LIVES: ${livesRef.current}`, GAME_WIDTH - 100, 24)
     }
 
     const stopLoop = startLoop(update, render)

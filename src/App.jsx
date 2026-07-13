@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import GameCanvas from './game/GameCanvas'
 import MainPage from './pages/MainPage'
+import GameOverPage from './pages/GameOverPage'
 
 function App() {
   const [screen, setScreen] = useState('main')
@@ -9,7 +10,16 @@ function App() {
     return <MainPage onStart={() => setScreen('play')} />
   }
 
-  return <GameCanvas />
+  if (screen === 'gameover') {
+    return (
+      <GameOverPage
+        onRestart={() => setScreen('play')}
+        onMainMenu={() => setScreen('main')}
+      />
+    )
+  }
+
+  return <GameCanvas onGameOver={() => setScreen('gameover')} />
 }
 
 export default App

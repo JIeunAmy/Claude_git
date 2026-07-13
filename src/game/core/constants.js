@@ -22,3 +22,6 @@ export const BALLOON_TIERS = [
 ]
 
 export const BALLOON_SPLIT_VY = -260 // px/s, upward pop on split
+
+export const INITIAL_LIVES = 3
+export const INVULNERABLE_DURATION = 1500 // ms of invincibility after taking a hit
