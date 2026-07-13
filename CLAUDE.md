@@ -21,3 +21,12 @@ This is a minimal Vite + React 19 (JavaScript, not TypeScript) app scaffolded fr
 - Linting is handled by `oxlint` (not ESLint), configured in `.oxlintrc.json` with the `react` and `oxc` plugin rule sets
 
 The project has no routing, state management, or backend integration set up — it is a bare starting point.
+
+## Product Docs
+
+The target product is a PANG-style arcade game (planning stage; implementation has not started yet). Read these before implementing game features:
+
+- `docs/PRD.md` — overall product concept (balloons, wire/harpoon, obstacles, stages, scoring; no item/power-up system)
+- `docs/features/main.md` — main/title screen spec
+- `docs/features/game_rule.md` — detailed gameplay rules (player, balloon splitting/bounce physics, obstacles, stage progression, scoring, end conditions)
+- `docs/features/mission1.md` — mission 1 difficulty/layout as the first stage
