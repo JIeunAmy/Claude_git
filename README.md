@@ -1,15 +1,16 @@
-# Solution2
+# React + Vite
 
-Visual Studio 솔루션 저장소입니다. 현재 `Solution2.slnx`만 존재하는 빈 솔루션 상태이며, 프로젝트가 추가되는 대로 이 문서를 갱신합니다.
+This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
-## 구조
+Currently, two official plugins are available:
 
-- `Solution2.slnx` — 솔루션 파일 (현재 프로젝트 없음)
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-## 시작하기
+## React Compiler
 
-Visual Studio에서 `Solution2.slnx`를 열어 프로젝트를 추가하세요.
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-## 한마디
+## Expanding the Oxlint configuration
 
-> 개발자가 가장 좋아하는 장소는? "Git허브" 😄 — 커밋 하나면 다 해결되니까요.
+If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
