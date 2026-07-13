@@ -18,9 +18,10 @@ import { createWire, updateWire } from './entities/wire'
 import { createBalloon, updateBalloon, splitBalloon } from './entities/balloon'
 import { createObstacle } from './entities/obstacle'
 import { drawHeart, drawArrow } from './render/shapes'
+import { MISSIONS } from './missions'
 import './GameCanvas.css'
 
-function GameCanvas({ onGameOver }) {
+function GameCanvas({ missionIndex = 0, onGameOver, onMissionClear }) {
   const canvasRef = useRef(null)
   const frameCountRef = useRef(0)
   const playerRef = useRef(null)
@@ -30,24 +31,43 @@ function GameCanvas({ onGameOver }) {
   const livesRef = useRef(INITIAL_LIVES)
   const invulnerableRef = useRef(0)
   const gameOverRef = useRef(false)
+  const missionClearedRef = useRef(false)
+  const hasNextMissionRef = useRef(false)
   const onGameOverRef = useRef(onGameOver)
+  const onMissionClearRef = useRef(onMissionClear)
 
   useEffect(() => {
     onGameOverRef.current = onGameOver
-  }, [onGameOver])
+    onMissionClearRef.current = onMissionClear
+  }, [onGameOver, onMissionClear])
 
   useEffect(() => {
     const ctx = canvasRef.current.getContext('2d')
     const detachInput = attachInput()
+    const mission = MISSIONS[missionIndex] ?? MISSIONS[MISSIONS.length - 1]
+
     playerRef.current = createPlayer()
-    balloonsRef.current = [createBalloon(GAME_WIDTH / 2, 80, 0, 90)]
-    obstaclesRef.current = [createObstacle(180, 320, 120, 16)]
+    balloonsRef.current = mission.balloons.map((b) =>
+      createBalloon(b.x, b.y, b.tier, b.vx, b.vy ?? 0),
+    )
+    obstaclesRef.current = mission.obstacles.map((o) =>
+      createObstacle(o.x, o.y, o.width, o.height),
+    )
     livesRef.current = INITIAL_LIVES
     invulnerableRef.current = 0
     gameOverRef.current = false
+    missionClearedRef.current = false
 
     function update(dt) {
       if (gameOverRef.current) return
+
+      if (missionClearedRef.current) {
+        if (wasJustPressed('Enter')) {
+          onMissionClearRef.current?.(hasNextMissionRef.current)
+        }
+        clearJustPressed()
+        return
+      }
 
       const player = playerRef.current
       updatePlayer(player, dt)
@@ -129,6 +149,13 @@ function GameCanvas({ onGameOver }) {
 
       wiresRef.current = wires.filter((wire) => wire.active)
 
+      if (balloons.length === 0) {
+        missionClearedRef.current = true
+        hasNextMissionRef.current = missionIndex + 1 < MISSIONS.length
+        clearJustPressed()
+        return
+      }
+
       if (invulnerableRef.current > 0) {
         invulnerableRef.current -= dt
       } else {
@@ -190,8 +217,21 @@ function GameCanvas({ onGameOver }) {
 
       ctx.fillStyle = '#ffffff'
       ctx.font = '16px monospace'
-      ctx.fillText(`frame: ${frameCountRef.current}`, 16, 24)
+      ctx.fillText(`MISSION ${missionIndex + 1}`, 16, 24)
       ctx.fillText(`LIVES: ${livesRef.current}`, GAME_WIDTH - 100, 24)
+
+      if (missionClearedRef.current) {
+        ctx.textAlign = 'center'
+        ctx.font = '24px monospace'
+        ctx.fillText('MISSION CLEAR!', GAME_WIDTH / 2, GAME_HEIGHT / 2 - 16)
+        ctx.font = '16px monospace'
+        ctx.fillText(
+          'Press ENTER to continue',
+          GAME_WIDTH / 2,
+          GAME_HEIGHT / 2 + 16,
+        )
+        ctx.textAlign = 'left'
+      }
     }
 
     const stopLoop = startLoop(update, render)
@@ -199,7 +239,7 @@ function GameCanvas({ onGameOver }) {
       stopLoop()
       detachInput()
     }
-  }, [])
+  }, [missionIndex])
 
   return (
     <div className="game-canvas-wrapper">
