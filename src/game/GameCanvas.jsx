@@ -8,10 +8,15 @@ import {
 } from './core/constants'
 import { startLoop } from './core/loop'
 import { attachInput, wasJustPressed, clearJustPressed } from './core/input'
-import { circleIntersectsRect } from './core/collision'
+import {
+  circleIntersectsRect,
+  rectsIntersect,
+  resolveCircleRectBounce,
+} from './core/collision'
 import { createPlayer, updatePlayer } from './entities/player'
 import { createWire, updateWire } from './entities/wire'
 import { createBalloon, updateBalloon, splitBalloon } from './entities/balloon'
+import { createObstacle } from './entities/obstacle'
 import { drawHeart, drawArrow } from './render/shapes'
 import './GameCanvas.css'
 
@@ -21,6 +26,7 @@ function GameCanvas({ onGameOver }) {
   const playerRef = useRef(null)
   const wiresRef = useRef([])
   const balloonsRef = useRef([])
+  const obstaclesRef = useRef([])
   const livesRef = useRef(INITIAL_LIVES)
   const invulnerableRef = useRef(0)
   const gameOverRef = useRef(false)
@@ -35,6 +41,7 @@ function GameCanvas({ onGameOver }) {
     const detachInput = attachInput()
     playerRef.current = createPlayer()
     balloonsRef.current = [createBalloon(GAME_WIDTH / 2, 80, 0, 90)]
+    obstaclesRef.current = [createObstacle(180, 320, 120, 16)]
     livesRef.current = INITIAL_LIVES
     invulnerableRef.current = 0
     gameOverRef.current = false
@@ -61,8 +68,46 @@ function GameCanvas({ onGameOver }) {
         updateBalloon(balloon, dt)
       }
 
+      const obstacles = obstaclesRef.current
+      for (const balloon of balloons) {
+        const radius = BALLOON_TIERS[balloon.tier].radius
+        for (const obstacle of obstacles) {
+          if (
+            circleIntersectsRect(
+              balloon.x,
+              balloon.y,
+              radius,
+              obstacle.x,
+              obstacle.y,
+              obstacle.width,
+              obstacle.height,
+            )
+          ) {
+            resolveCircleRectBounce(balloon, radius, obstacle)
+          }
+        }
+      }
+
       for (const wire of wires) {
         if (!wire.active) continue
+
+        const blocked = obstacles.some((obstacle) =>
+          rectsIntersect(
+            wire.x,
+            wire.y,
+            wire.width,
+            wire.length,
+            obstacle.x,
+            obstacle.y,
+            obstacle.width,
+            obstacle.height,
+          ),
+        )
+
+        if (blocked) {
+          wire.active = false
+          continue
+        }
 
         const hitIndex = balloons.findIndex((balloon) =>
           circleIntersectsRect(
@@ -119,6 +164,11 @@ function GameCanvas({ onGameOver }) {
     function render() {
       ctx.fillStyle = '#101018'
       ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT)
+
+      ctx.fillStyle = '#6b7280'
+      for (const obstacle of obstaclesRef.current) {
+        ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height)
+      }
 
       for (const balloon of balloonsRef.current) {
         const { radius, color } = BALLOON_TIERS[balloon.tier]
