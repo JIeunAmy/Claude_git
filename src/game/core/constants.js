@@ -25,3 +25,12 @@ export const BALLOON_SPLIT_VY = -260 // px/s, upward pop on split
 
 export const INITIAL_LIVES = 3
 export const INVULNERABLE_DURATION = 1500 // ms of invincibility after taking a hit
+
+// Score multiplier based on how quickly the next balloon is popped after the
+// previous one. First matching (elapsed <= maxSeconds) tier wins.
+export const TIME_BONUS_TIERS = [
+  { maxSeconds: 3, multiplier: 10 },
+  { maxSeconds: 7, multiplier: 5 },
+  { maxSeconds: 10, multiplier: 1 },
+]
+export const DEFAULT_TIME_BONUS_MULTIPLIER = 1 // beyond the last tier's maxSeconds

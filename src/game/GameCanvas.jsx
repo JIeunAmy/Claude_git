@@ -17,6 +17,7 @@ import { createPlayer, updatePlayer } from './entities/player'
 import { createWire, updateWire } from './entities/wire'
 import { createBalloon, updateBalloon, splitBalloon } from './entities/balloon'
 import { createObstacle } from './entities/obstacle'
+import { getTimeBonusMultiplier } from './core/scoring'
 import { drawHeart, drawArrow } from './render/shapes'
 import { MISSIONS } from './missions'
 import './GameCanvas.css'
@@ -34,6 +35,7 @@ function GameCanvas({
   const balloonsRef = useRef([])
   const obstaclesRef = useRef([])
   const scoreRef = useRef(initialScore)
+  const timeSinceLastPopRef = useRef(0)
   const livesRef = useRef(INITIAL_LIVES)
   const invulnerableRef = useRef(0)
   const gameOverRef = useRef(false)
@@ -60,6 +62,7 @@ function GameCanvas({
       createObstacle(o.x, o.y, o.width, o.height),
     )
     scoreRef.current = initialScore
+    timeSinceLastPopRef.current = 0
     livesRef.current = INITIAL_LIVES
     invulnerableRef.current = 0
     gameOverRef.current = false
@@ -75,6 +78,8 @@ function GameCanvas({
         clearJustPressed()
         return
       }
+
+      timeSinceLastPopRef.current += dt
 
       const player = playerRef.current
       updatePlayer(player, dt)
@@ -150,7 +155,9 @@ function GameCanvas({
 
         if (hitIndex !== -1) {
           const hitBalloon = balloons[hitIndex]
-          scoreRef.current += BALLOON_TIERS[hitBalloon.tier].score
+          const multiplier = getTimeBonusMultiplier(timeSinceLastPopRef.current)
+          scoreRef.current += BALLOON_TIERS[hitBalloon.tier].score * multiplier
+          timeSinceLastPopRef.current = 0
           balloons.splice(hitIndex, 1, ...splitBalloon(hitBalloon))
           wire.active = false
         }
