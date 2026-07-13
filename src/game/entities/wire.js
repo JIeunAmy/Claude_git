@@ -1,10 +1,11 @@
-import { WIRE_WIDTH, WIRE_SPEED } from '../core/constants'
+import { WIRE_WIDTH, WIRE_LENGTH, WIRE_SPEED } from '../core/constants'
 
 export function createWire(x, y) {
   return {
     x,
     y,
     width: WIRE_WIDTH,
+    length: WIRE_LENGTH,
     speed: WIRE_SPEED,
     active: true,
   }
