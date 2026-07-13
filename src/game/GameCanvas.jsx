@@ -21,13 +21,19 @@ import { drawHeart, drawArrow } from './render/shapes'
 import { MISSIONS } from './missions'
 import './GameCanvas.css'
 
-function GameCanvas({ missionIndex = 0, onGameOver, onMissionClear }) {
+function GameCanvas({
+  missionIndex = 0,
+  initialScore = 0,
+  onGameOver,
+  onMissionClear,
+}) {
   const canvasRef = useRef(null)
   const frameCountRef = useRef(0)
   const playerRef = useRef(null)
   const wiresRef = useRef([])
   const balloonsRef = useRef([])
   const obstaclesRef = useRef([])
+  const scoreRef = useRef(initialScore)
   const livesRef = useRef(INITIAL_LIVES)
   const invulnerableRef = useRef(0)
   const gameOverRef = useRef(false)
@@ -53,6 +59,7 @@ function GameCanvas({ missionIndex = 0, onGameOver, onMissionClear }) {
     obstaclesRef.current = mission.obstacles.map((o) =>
       createObstacle(o.x, o.y, o.width, o.height),
     )
+    scoreRef.current = initialScore
     livesRef.current = INITIAL_LIVES
     invulnerableRef.current = 0
     gameOverRef.current = false
@@ -63,7 +70,7 @@ function GameCanvas({ missionIndex = 0, onGameOver, onMissionClear }) {
 
       if (missionClearedRef.current) {
         if (wasJustPressed('Enter')) {
-          onMissionClearRef.current?.(hasNextMissionRef.current)
+          onMissionClearRef.current?.(hasNextMissionRef.current, scoreRef.current)
         }
         clearJustPressed()
         return
@@ -142,7 +149,9 @@ function GameCanvas({ missionIndex = 0, onGameOver, onMissionClear }) {
         )
 
         if (hitIndex !== -1) {
-          balloons.splice(hitIndex, 1, ...splitBalloon(balloons[hitIndex]))
+          const hitBalloon = balloons[hitIndex]
+          scoreRef.current += BALLOON_TIERS[hitBalloon.tier].score
+          balloons.splice(hitIndex, 1, ...splitBalloon(hitBalloon))
           wire.active = false
         }
       }
@@ -176,7 +185,7 @@ function GameCanvas({ missionIndex = 0, onGameOver, onMissionClear }) {
 
           if (livesRef.current <= 0) {
             gameOverRef.current = true
-            onGameOverRef.current?.()
+            onGameOverRef.current?.(scoreRef.current)
           } else {
             playerRef.current = createPlayer()
             invulnerableRef.current = INVULNERABLE_DURATION
@@ -219,6 +228,9 @@ function GameCanvas({ missionIndex = 0, onGameOver, onMissionClear }) {
       ctx.font = '16px monospace'
       ctx.fillText(`MISSION ${missionIndex + 1}`, 16, 24)
       ctx.fillText(`LIVES: ${livesRef.current}`, GAME_WIDTH - 100, 24)
+      ctx.textAlign = 'center'
+      ctx.fillText(`SCORE: ${scoreRef.current}`, GAME_WIDTH / 2, 24)
+      ctx.textAlign = 'left'
 
       if (missionClearedRef.current) {
         ctx.textAlign = 'center'
@@ -239,7 +251,7 @@ function GameCanvas({ missionIndex = 0, onGameOver, onMissionClear }) {
       stopLoop()
       detachInput()
     }
-  }, [missionIndex])
+  }, [missionIndex, initialScore])
 
   return (
     <div className="game-canvas-wrapper">

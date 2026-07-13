@@ -19,6 +19,12 @@
   color: #e6194b;
 }
 
+.gameover-page__score,
+.gameover-page__highscore {
+  margin: 0;
+  font-size: 16px;
+}
+
 .gameover-page__button {
   font-family: inherit;
   font-size: 18px;

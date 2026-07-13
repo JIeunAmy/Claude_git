@@ -19,6 +19,12 @@
   color: #4ade80;
 }
 
+.clear-page__score,
+.clear-page__highscore {
+  margin: 0;
+  font-size: 16px;
+}
+
 .clear-page__button {
   font-family: inherit;
   font-size: 18px;
