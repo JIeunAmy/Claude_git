@@ -18,9 +18,24 @@ import { createWire, updateWire } from './entities/wire'
 import { createBalloon, updateBalloon, splitBalloon } from './entities/balloon'
 import { createObstacle } from './entities/obstacle'
 import { getTimeBonusMultiplier } from './core/scoring'
-import { drawHeart, drawArrow } from './render/shapes'
+import { drawHeart, drawArrow, drawCloud, drawGreekTemple } from './render/shapes'
 import { MISSIONS } from './missions'
+import cupidImageUrl from '../assets/cupid.png'
 import './GameCanvas.css'
+
+const CUPID_DRAW_SCALE = 2.5
+
+const cupidImage = new Image()
+cupidImage.src = cupidImageUrl
+
+const CLOUDS = [
+  { x: 40, y: 90, scale: 1 },
+  { x: 260, y: 60, scale: 0.8 },
+  { x: 340, y: 200, scale: 1.1 },
+  { x: 60, y: 320, scale: 0.9 },
+  { x: 300, y: 420, scale: 1 },
+  { x: 100, y: 540, scale: 0.7 },
+]
 
 function GameCanvas({
   missionIndex = 0,
@@ -205,12 +220,18 @@ function GameCanvas({
     }
 
     function render() {
-      ctx.fillStyle = '#101018'
+      const sky = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT)
+      sky.addColorStop(0, '#6ec6f5')
+      sky.addColorStop(1, '#dff3ff')
+      ctx.fillStyle = sky
       ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT)
 
-      ctx.fillStyle = '#6b7280'
+      for (const cloud of CLOUDS) {
+        drawCloud(ctx, cloud.x, cloud.y, cloud.scale)
+      }
+
       for (const obstacle of obstaclesRef.current) {
-        ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height)
+        drawGreekTemple(ctx, obstacle.x, obstacle.y, obstacle.width, obstacle.height)
       }
 
       for (const balloon of balloonsRef.current) {
@@ -223,15 +244,21 @@ function GameCanvas({
         invulnerableRef.current > 0 &&
         Math.floor(invulnerableRef.current / 100) % 2 === 0
       if (!isFlickeringOut) {
-        ctx.fillStyle = '#4ade80'
-        ctx.fillRect(player.x, player.y, player.width, player.height)
+        const drawWidth = player.width * CUPID_DRAW_SCALE
+        const drawHeight = player.height * CUPID_DRAW_SCALE
+        const drawX = player.x + player.width / 2 - drawWidth / 2
+        const drawY = player.y + player.height / 2 - drawHeight / 2
+
+        if (cupidImage.complete && cupidImage.naturalWidth > 0) {
+          ctx.drawImage(cupidImage, drawX, drawY, drawWidth, drawHeight)
+        }
       }
 
       for (const wire of wiresRef.current) {
         drawArrow(ctx, wire.x, wire.y, wire.width, wire.length, '#8b5a2b')
       }
 
-      ctx.fillStyle = '#ffffff'
+      ctx.fillStyle = '#1e293b'
       ctx.font = '16px monospace'
       ctx.fillText(`MISSION ${missionIndex + 1}`, 16, 24)
       ctx.fillText(`LIVES: ${livesRef.current}`, GAME_WIDTH - 100, 24)
